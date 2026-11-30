@@ -1,5 +1,6 @@
 import { FinGateVoiceEngine } from './risk-engine.js';
 import { formatINR } from './asr-parser.js';
+import { INSTRUMENTS } from './nse-tape.js';
 import { VoiceIO } from './voice-io.js';
 
 const engine = new FinGateVoiceEngine();
@@ -7,6 +8,17 @@ const voiceIO = new VoiceIO();
 
 let langMode = 'hinglish'; // 'hinglish' | 'hindi' | 'english'
 let simulateNoiseMode = false;
+
+// Animated stock chart state
+let animProgress = 1.0; // 0..1 reveal
+let animRafId = null;
+let pulsePhase = 0;
+let liveTickerState = {
+  NIFTY50: { price: INSTRUMENTS.NIFTY50.price, base: 24610, dir: 'down' },
+  BANKNIFTY: { price: INSTRUMENTS.BANKNIFTY.price, base: 52470, dir: 'down' },
+  NIFTYBEES: { price: INSTRUMENTS.NIFTYBEES.price, base: 264, dir: 'up' },
+  HDFCBANK: { price: INSTRUMENTS.HDFCBANK.price, base: 1706, dir: 'up' },
+};
 
 const CLIPS = {
   rule: { text: 'Mera daily loss ₹5,000 rakho aur ₹15,000 se bada trade roko', conf: 0.96, noiseDb: 36 },
@@ -23,6 +35,7 @@ const els = {
   micBtn: document.getElementById('micBtn'),
   micStatus: document.getElementById('micStatus'),
   waveform: document.getElementById('waveform'),
+  waveBars: Array.from(document.querySelectorAll('#waveform span')),
   transcriptText: document.getElementById('transcriptText'),
   asrMeta: document.getElementById('asrMeta'),
   verdictCard: document.getElementById('verdictCard'),
@@ -34,6 +47,8 @@ const els = {
   verdictExtra: document.getElementById('verdictExtra'),
   verdictActions: document.getElementById('verdictActions'),
   replayVoiceBtn: document.getElementById('replayVoiceBtn'),
+  replayChartBtn: document.getElementById('replayChartBtn'),
+  tickerStrip: document.getElementById('tickerStrip'),
   statusBadge: document.getElementById('statusBadge'),
   capPill: document.getElementById('capPill'),
   kpiEquity: document.getElementById('kpiEquity'),
@@ -59,13 +74,49 @@ function getSpokenText(verdict) {
   return verdict.spokenHi || verdict.spokenEn;
 }
 
+function setWaveLevels(level0to1) {
+  els.waveBars.forEach((bar, i) => {
+    const spread = 0.55 + 0.45 * Math.sin(Date.now() * 0.015 + i * 0.9);
+    const px = Math.round(6 + Math.min(1, level0to1) * 18 * spread);
+    bar.style.blockSize = `${px}px`;
+    bar.style.backgroundColor = level0to1 > 0.15 ? '#2563eb' : '#cbd5e1';
+  });
+}
+
+function resetWaveBars() {
+  els.waveform.setAttribute('data-active', 'false');
+  els.waveBars.forEach((bar) => {
+    bar.style.blockSize = '';
+    bar.style.backgroundColor = '';
+  });
+}
+
 function animateWaveformBriefly(ms = 1400) {
   els.waveform.setAttribute('data-active', 'true');
   setTimeout(() => {
-    if (!voiceIO.isListening) {
-      els.waveform.setAttribute('data-active', 'false');
-    }
+    if (!voiceIO.isListening) resetWaveBars();
   }, ms);
+}
+
+function triggerCrashAnimation() {
+  if (animRafId) cancelAnimationFrame(animRafId);
+  animProgress = 0.05;
+  const start = performance.now();
+  const duration = 1200;
+
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    animProgress = 0.08 + 0.92 * (1 - Math.pow(1 - t, 2.2));
+    drawChart(engine.dryRun);
+    if (t < 1) {
+      animRafId = requestAnimationFrame(step);
+    } else {
+      animProgress = 1.0;
+      animRafId = null;
+      drawChart(engine.dryRun);
+    }
+  };
+  animRafId = requestAnimationFrame(step);
 }
 
 function handleCommand(text, opts = {}) {
@@ -73,6 +124,8 @@ function handleCommand(text, opts = {}) {
   const noiseDb = simulateNoiseMode ? 78 : (opts.noiseDb || 36);
   const forceNoise = Boolean(simulateNoiseMode || opts.forceNoise);
 
+  els.micStatus.style.color = '';
+  els.micStatus.textContent = 'Hinglish, Devanagari Hindi & Indian English supported cleanly with zero keys.';
   els.transcriptText.textContent = `"${text}"`;
   els.asrMeta.textContent = `Confidence: ${Math.round(confidence * 100)}% · Ambient: ${noiseDb} dB`;
 
@@ -89,17 +142,20 @@ function handleCommand(text, opts = {}) {
 
   renderAll(verdict, state);
 
+  if (verdict.cardType === 'RULE_DRY_RUN' || verdict.cardType === 'TRADE_BLOCKED') {
+    triggerCrashAnimation();
+  }
+
   const spoken = getSpokenText(verdict);
   animateWaveformBriefly(1800);
   voiceIO.speak(spoken, langMode, () => {
     els.waveform.setAttribute('data-active', 'true');
   }, () => {
-    if (!voiceIO.isListening) els.waveform.setAttribute('data-active', 'false');
+    if (!voiceIO.isListening) resetWaveBars();
   });
 }
 
 function renderAll(verdict, state) {
-  // Header badges
   if (state.killSwitchActive) {
     els.statusBadge.className = 'badge badge--halted';
     els.statusBadge.textContent = '● Trading Halted (Lock)';
@@ -116,7 +172,6 @@ function renderAll(verdict, state) {
     els.capPill.textContent = 'Cap: Default ₹15k';
   }
 
-  // Verdict card & status badge tone
   const tone = verdict.tone || 'neutral';
   els.verdictCard.setAttribute('data-tone', tone);
   els.verdictBadge.className =
@@ -133,7 +188,6 @@ function renderAll(verdict, state) {
   els.verdictSubline.textContent = verdict.subline;
   els.spokenPreview.textContent = getSpokenText(verdict);
 
-  // Verdict extra panel (tax breakdown / normalization trace)
   els.verdictExtra.innerHTML = '';
   if (verdict.charges) {
     const c = verdict.charges;
@@ -169,11 +223,10 @@ function renderAll(verdict, state) {
   } else if (verdict.notes && verdict.notes.length > 0) {
     const p = document.createElement('p');
     p.className = 'card-desc';
-    p.textContent = `Parser Trace: ${verdict.notes.join(' · ')}`;
+    p.textContent = `ASR Intent: ${verdict.notes.join(' · ')}`;
     els.verdictExtra.appendChild(p);
   }
 
-  // Verdict contextual action buttons (mirrors voice confirmation)
   els.verdictActions.innerHTML = '';
   if (state.pendingAction?.type === 'CONFIRM_RULE') {
     const yesBtn = document.createElement('button');
@@ -208,7 +261,7 @@ function renderAll(verdict, state) {
     pBtn.type = 'button';
     pBtn.className = 'btn btn--primary';
     pBtn.textContent = `Haan, ${formatINR(verdict.suspectedAmount)}`;
-    pBtn.onclick = () => handleCommand(`Haan confirm`);
+    pBtn.onclick = () => handleCommand('Haan confirm');
 
     const aBtn = document.createElement('button');
     aBtn.type = 'button';
@@ -248,7 +301,6 @@ function renderAll(verdict, state) {
     els.verdictActions.append(pinLabel, pinInput, unlockBtn);
   }
 
-  // Right column KPIs & Step tracker
   els.step1Pill.setAttribute('data-done', String(state.stepsDone.ruleSet));
   els.step1Pill.textContent = `${state.stepsDone.ruleSet ? '✓' : '○'} 1. Spoken Rule`;
   els.step2Pill.setAttribute('data-done', String(state.stepsDone.tradeScreened));
@@ -269,11 +321,9 @@ function renderAll(verdict, state) {
     els.holdingsSummary.textContent = 'No open paper holdings yet — try Safe Order #3';
   }
 
-  // Chart
-  els.chartSavedBadge.textContent = `+${formatINR(state.dryRun.capitalSaved)} Preserved`;
+  els.chartSavedBadge.textContent = `+${formatINR(state.dryRun.capitalSaved)}`;
   drawChart(state.dryRun);
 
-  // Audit Log Table
   if (state.auditLog.length > 0) {
     els.auditBody.innerHTML = '';
     for (const row of state.auditLog) {
@@ -310,7 +360,7 @@ function drawChart(dryRun) {
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
   const w = Math.max(320, rect.width || 480);
-  const h = 185;
+  const h = 205;
   canvas.width = w * dpr;
   canvas.height = h * dpr;
 
@@ -319,13 +369,16 @@ function drawChart(dryRun) {
   ctx.clearRect(0, 0, w, h);
 
   const series = dryRun.series;
+  const visibleFloat = Math.max(1, animProgress * (series.length - 1));
+  const visibleCount = Math.min(series.length, Math.floor(visibleFloat) + 1);
+
   const allVals = series.flatMap((s) => [s.protectedEquity, s.unguardedEquity]);
-  const minVal = Math.min(...allVals) - 800;
-  const maxVal = Math.max(...allVals) + 600;
+  const minVal = Math.min(...allVals) - 900;
+  const maxVal = Math.max(...allVals) + 900;
   const range = Math.max(1000, maxVal - minVal);
 
   const padL = 56;
-  const padR = 14;
+  const padR = 16;
   const padT = 16;
   const padB = 26;
   const plotW = w - padL - padR;
@@ -334,7 +387,7 @@ function drawChart(dryRun) {
   const xOf = (i) => padL + (i / (series.length - 1)) * plotW;
   const yOf = (val) => padT + ((maxVal - val) / range) * plotH;
 
-  // Grid & Y labels
+  // Grid & Y-axis labels
   ctx.strokeStyle = '#e2e8f0';
   ctx.fillStyle = '#64748b';
   ctx.font = '11px system-ui, sans-serif';
@@ -349,72 +402,157 @@ function drawChart(dryRun) {
     ctx.fillText(`₹${(val / 100000).toFixed(2)}L`, 4, y + 4);
   }
 
-  // Protected curve vs unguarded fill
-  ctx.fillStyle = 'rgba(5, 150, 105, 0.09)';
-  ctx.beginPath();
-  series.forEach((p, i) => {
+  // Subtle background OHLC Candlesticks mapped cleanly across bottom 85% of plot
+  const candlePrices = series.flatMap((s) => [s.high || 24500, s.low || 23750]);
+  const cMin = Math.min(...candlePrices) - 80;
+  const cMax = Math.max(...candlePrices) + 80;
+  const cyOf = (p) => padT + 14 + ((cMax - p) / Math.max(100, cMax - cMin)) * (plotH - 22);
+  const candleW = Math.max(6, Math.min(14, (plotW / series.length) * 0.45));
+
+  for (let i = 0; i < visibleCount; i++) {
+    const b = series[i];
+    if (!b.open || !b.close) continue;
     const x = xOf(i);
-    const y = yOf(p.protectedEquity);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  for (let i = series.length - 1; i >= 0; i--) {
+    const isUp = b.close >= b.open;
+    ctx.strokeStyle = isUp ? 'rgba(5, 150, 105, 0.28)' : 'rgba(220, 38, 38, 0.30)';
+    ctx.fillStyle = isUp ? 'rgba(5, 150, 105, 0.16)' : 'rgba(220, 38, 38, 0.22)';
+    ctx.lineWidth = 1.4;
+
+    ctx.beginPath();
+    ctx.moveTo(x, cyOf(b.high));
+    ctx.lineTo(x, cyOf(b.low));
+    ctx.stroke();
+
+    const topY = cyOf(Math.max(b.open, b.close));
+    const botY = cyOf(Math.min(b.open, b.close));
+    ctx.fillRect(x - candleW / 2, topY, candleW, Math.max(3, botY - topY));
+  }
+
+  // Shaded savings gap between protected and unguarded equity
+  ctx.fillStyle = 'rgba(5, 150, 105, 0.11)';
+  ctx.beginPath();
+  for (let i = 0; i < visibleCount; i++) {
+    const p = series[i];
+    if (i === 0) ctx.moveTo(xOf(i), yOf(p.protectedEquity));
+    else ctx.lineTo(xOf(i), yOf(p.protectedEquity));
+  }
+  for (let i = visibleCount - 1; i >= 0; i--) {
     ctx.lineTo(xOf(i), yOf(series[i].unguardedEquity));
   }
   ctx.closePath();
   ctx.fill();
 
-  // Unguarded line (dashed red)
+  // Unguarded Trader Crash Line (dashed crimson)
   ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.2;
   ctx.setLineDash([5, 4]);
   ctx.beginPath();
-  series.forEach((p, i) => {
-    if (i === 0) ctx.moveTo(xOf(i), yOf(p.unguardedEquity));
-    else ctx.lineTo(xOf(i), yOf(p.unguardedEquity));
-  });
+  for (let i = 0; i < visibleCount; i++) {
+    if (i === 0) ctx.moveTo(xOf(i), yOf(series[i].unguardedEquity));
+    else ctx.lineTo(xOf(i), yOf(series[i].unguardedEquity));
+  }
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Protected line (solid emerald)
+  // FinGate Protected Equity Line (solid emerald)
   ctx.strokeStyle = '#059669';
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
-  series.forEach((p, i) => {
-    if (i === 0) ctx.moveTo(xOf(i), yOf(p.protectedEquity));
-    else ctx.lineTo(xOf(i), yOf(p.protectedEquity));
-  });
+  for (let i = 0; i < visibleCount; i++) {
+    if (i === 0) ctx.moveTo(xOf(i), yOf(series[i].protectedEquity));
+    else ctx.lineTo(xOf(i), yOf(series[i].protectedEquity));
+  }
   ctx.stroke();
 
-  // Trap markers & X ticks
-  series.forEach((p, i) => {
+  // Shield / Trap Markers + Animated Pulsing Beacon
+  for (let i = 0; i < visibleCount; i++) {
+    const p = series[i];
     if (p.trap && p.blocked) {
       ctx.fillStyle = '#dc2626';
       ctx.beginPath();
-      ctx.arc(xOf(i), yOf(p.protectedEquity), 4, 0, Math.PI * 2);
+      ctx.arc(xOf(i), yOf(p.protectedEquity), 4.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     }
-    if (i === 0 || i === 6 || i === series.length - 1) {
-      ctx.fillStyle = '#64748b';
-      ctx.fillText(p.time, xOf(i) - 14, h - 6);
-    }
+  }
+
+  // Pulsing live head marker on latest visible point
+  const headIdx = visibleCount - 1;
+  const hx = xOf(headIdx);
+  const hy = yOf(series[headIdx].protectedEquity);
+  const pulseR = 5 + 4 * (0.5 + 0.5 * Math.sin(pulsePhase));
+  ctx.fillStyle = engine.killSwitchActive ? 'rgba(220, 38, 38, 0.22)' : 'rgba(5, 150, 105, 0.22)';
+  ctx.beginPath();
+  ctx.arc(hx, hy, pulseR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = engine.killSwitchActive ? '#dc2626' : '#059669';
+  ctx.beginPath();
+  ctx.arc(hx, hy, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // X timestamps
+  [0, 6, series.length - 1].forEach((idx) => {
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(series[idx].time, xOf(idx) - 14, h - 6);
   });
 }
 
-// Event Listeners
+function tickLiveMarketStrip() {
+  const chips = els.tickerStrip ? els.tickerStrip.querySelectorAll('.ticker-chip') : [];
+  chips.forEach((chip) => {
+    const sym = chip.dataset.sym;
+    const item = liveTickerState[sym];
+    if (!item) return;
+
+    if (!engine.killSwitchActive) {
+      const stepScale = sym === 'BANKNIFTY' ? 24 : sym === 'NIFTY50' ? 12 : sym === 'HDFCBANK' ? 3 : 0.6;
+      const jitter = (Math.random() - 0.52) * stepScale;
+      const prev = item.price;
+      item.price = Math.max(10, Math.round(prev + jitter));
+      item.dir = item.price >= prev ? 'up' : 'down';
+    }
+
+    const pct = (((item.price - item.base) / item.base) * 100).toFixed(1);
+    const up = Number(pct) >= 0;
+    const chgEl = chip.querySelector('.ticker-chg');
+    const pxEl = chip.querySelector('.ticker-px');
+    if (pxEl) pxEl.textContent = formatINR(item.price);
+    if (chgEl) {
+      chgEl.className = `ticker-chg ${up ? 'ticker-chg--up' : 'ticker-chg--down'}`;
+      chgEl.textContent = `${up ? '▲ +' : '▼ '}${pct}%`;
+    }
+    chip.setAttribute('data-tick', engine.killSwitchActive ? '' : item.dir);
+    setTimeout(() => chip.removeAttribute('data-tick'), 380);
+  });
+
+  // Gentle live heartbeat on chart head dot
+  pulsePhase += 0.65;
+  if (!animRafId) drawChart(engine.dryRun);
+}
+
+// Mic Button Click Handler (synchronous gesture start + clear diagnostics)
 els.micBtn.addEventListener('click', () => {
   if (voiceIO.isListening) {
     voiceIO.stopListening();
     return;
   }
 
-  const speechLang = langMode === 'english' ? 'en-IN' : 'hi-IN';
+  let hadMicError = false;
+  const speechLang = langMode === 'hindi' ? 'hi-IN' : 'en-IN';
   els.micBtn.setAttribute('data-listening', 'true');
   els.waveform.setAttribute('data-active', 'true');
-  els.micStatus.textContent = `Listening (${speechLang})... speak now`;
+  els.micStatus.textContent = `Listening (${speechLang}) — keep speaking, pauses auto-send or tap mic to finish`;
 
   voiceIO.startListening({
     lang: speechLang,
+    onVolume: (lvl, db) => {
+      setWaveLevels(lvl);
+      if (!simulateNoiseMode) {
+        els.asrMeta.textContent = `Mic Live (${speechLang}) · Ambient: ${db} dB`;
+      }
+    },
     onInterim: (txt) => {
       els.transcriptText.textContent = `"${txt}..."`;
     },
@@ -422,13 +560,17 @@ els.micBtn.addEventListener('click', () => {
       handleCommand(finalTxt, { conf, noiseDb: simulateNoiseMode ? 78 : 38 });
     },
     onError: (msg) => {
+      hadMicError = true;
       els.micStatus.textContent = msg;
+      els.micStatus.style.color = '#dc2626';
+      els.voiceTextInput.focus();
     },
     onEnd: () => {
       els.micBtn.setAttribute('data-listening', 'false');
-      els.waveform.setAttribute('data-active', 'false');
-      if (!els.micStatus.textContent.includes('denied') && !els.micStatus.textContent.includes('not supported')) {
-        els.micStatus.textContent = 'Tap the mic and speak again, or click any Voice Scenario below';
+      resetWaveBars();
+      if (!hadMicError) {
+        els.micStatus.style.color = '';
+        els.micStatus.textContent = 'Tap the mic and speak in Hinglish/Hindi, or try any clip below';
       }
     },
   });
@@ -447,8 +589,7 @@ document.querySelectorAll('[data-lang]').forEach((btn) => {
     document.querySelectorAll('[data-lang]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b === btn));
     });
-    const spoken = getSpokenText(engine.lastVerdict);
-    els.spokenPreview.textContent = spoken;
+    els.spokenPreview.textContent = getSpokenText(engine.lastVerdict);
   });
 });
 
@@ -468,6 +609,10 @@ els.replayVoiceBtn.addEventListener('click', () => {
   voiceIO.speak(getSpokenText(engine.lastVerdict), langMode);
 });
 
+els.replayChartBtn.addEventListener('click', () => {
+  triggerCrashAnimation();
+});
+
 els.textForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const val = els.voiceTextInput.value.trim();
@@ -481,12 +626,17 @@ els.resetBtn.addEventListener('click', () => {
   simulateNoiseMode = false;
   els.noiseModeBtn.setAttribute('aria-pressed', 'false');
   els.noiseModeBtn.textContent = 'Noise: Calm';
-  els.transcriptText.textContent = '"Namaste — waiting for your voice command..."';
+  els.micStatus.style.color = '';
+  els.micStatus.textContent = 'Hinglish, Devanagari Hindi & Indian English supported cleanly with zero keys.';
+  els.transcriptText.textContent = '"Namaste — tap mic or click a Hinglish scenario below..."';
   els.asrMeta.textContent = 'Confidence: 96% · SNR: 36 dB';
   renderAll(engine.lastVerdict, engine.getSnapshot());
+  triggerCrashAnimation();
 });
 
 window.addEventListener('resize', () => drawChart(engine.dryRun));
 
-// Initial render
+// Initial render + kick off smooth live stock animation & crash curve reveal
 renderAll(engine.lastVerdict, engine.getSnapshot());
+triggerCrashAnimation();
+setInterval(tickLiveMarketStrip, 850);

@@ -593,11 +593,75 @@ body {
   color: var(--emerald);
 }
 
-/* Canvas Chart */
+/* Canvas Chart & Live Stock Animation Strip */
+.ticker-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-end: 10px;
+}
+
+@media (max-width: 560px) {
+  .ticker-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ticker-chip {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 8px;
+  transition: border-color 0.2s ease, background-color 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ticker-chip[data-tick="up"] {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.ticker-chip[data-tick="down"] {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.ticker-sym {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--subtle);
+  letter-spacing: 0.02em;
+}
+
+.ticker-px-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ticker-px {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticker-chg {
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ticker-chg--up { color: var(--emerald); }
+.ticker-chg--down { color: var(--crimson); }
+
 .chart-canvas {
   display: block;
   inline-size: 100%;
-  block-size: 185px;
+  block-size: 205px;
 }
 
 /* Data Tables */

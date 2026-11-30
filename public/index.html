@@ -141,12 +141,33 @@
       <section class="card" aria-labelledby="chart-heading">
         <div class="card-header">
           <div>
-            <h2 id="chart-heading" class="card-title">12-Bar NSE Expiry Crash Dry-Run</h2>
-            <p id="chartSubtitle" class="card-desc">Protected Curve (Green) vs Unguarded Trader (Red Dashed)</p>
+            <h2 id="chart-heading" class="card-title">Live NSE Crash Shield</h2>
+            <p id="chartSubtitle" class="card-desc">OHLC Candles · FinGate vs Unguarded</p>
           </div>
-          <span id="chartSavedBadge" class="badge badge--active">+₹12,348 Preserved</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" id="replayChartBtn" class="btn btn--sm">▶ Replay</button>
+            <span id="chartSavedBadge" class="badge badge--active">+₹12,348</span>
+          </div>
         </div>
-        <canvas id="crashChart" class="chart-canvas" width="520" height="220" aria-label="12-bar NSE counterfactual portfolio comparison chart"></canvas>
+        <div id="tickerStrip" class="ticker-strip" aria-label="Live simulated NSE prices">
+          <div class="ticker-chip" data-sym="NIFTY50">
+            <div class="ticker-sym">NIFTY50</div>
+            <div class="ticker-px-row"><span class="ticker-px">₹24,220</span><span class="ticker-chg ticker-chg--down">-1.6%</span></div>
+          </div>
+          <div class="ticker-chip" data-sym="BANKNIFTY">
+            <div class="ticker-sym">BANKNIFTY</div>
+            <div class="ticker-px-row"><span class="ticker-px">₹51,840</span><span class="ticker-chg ticker-chg--down">-1.2%</span></div>
+          </div>
+          <div class="ticker-chip" data-sym="NIFTYBEES">
+            <div class="ticker-sym">NIFTYBEES</div>
+            <div class="ticker-px-row"><span class="ticker-px">₹265</span><span class="ticker-chg ticker-chg--up">+0.4%</span></div>
+          </div>
+          <div class="ticker-chip" data-sym="HDFCBANK">
+            <div class="ticker-sym">HDFCBANK</div>
+            <div class="ticker-px-row"><span class="ticker-px">₹1,720</span><span class="ticker-chg ticker-chg--up">+0.8%</span></div>
+          </div>
+        </div>
+        <canvas id="crashChart" class="chart-canvas" width="520" height="220" aria-label="Animated NSE candlestick and 12-bar counterfactual portfolio comparison chart"></canvas>
       </section>
 
       <section class="card" aria-labelledby="audit-heading">

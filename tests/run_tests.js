@@ -128,4 +128,20 @@ test('11. Statutory charges formula computes realistic NSE ETF & F&O fees', () =
   assert.ok(fno.totalFees > etf.totalFees);
 });
 
-console.log(`\nAll ${passed}/11 FinGate Voice tests passed.\n`);
+test('12. Fine-tuned ASR parser handles compound lakhs, phonetic ETF variants, and bare PIN unlock', () => {
+  const compound = parseVoiceIntent('one lakh fifty hazaar bank nifty buy karo');
+  assert.equal(compound.entities.symbol, 'BANKNIFTY');
+  assert.equal(compound.entities.amountInr, 150000);
+
+  const etf = parseVoiceIntent('twenty five thousand nifty beast khareedo');
+  assert.equal(etf.entities.symbol, 'NIFTYBEES');
+  assert.equal(etf.entities.amountInr, 25000);
+
+  const engine = new FinGateVoiceEngine();
+  engine.processVoice('Abhi sab trading band karo');
+  const barePin = engine.processVoice('108');
+  assert.equal(barePin.verdict.cardType, 'RESUMED');
+  assert.equal(barePin.state.killSwitchActive, false);
+});
+
+console.log(`\nAll ${passed}/12 FinGate Voice tests passed.\n`);

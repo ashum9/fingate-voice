@@ -61,7 +61,6 @@ export function run12BarDryRun(maxOrderInr, dailyLossInr) {
       if (bar.trap) trapsCaught += 1;
     } else {
       allowedOrders += 1;
-      // Small mark-to-market movement + statutory fees on valid 1-lot fills
       protectedEquity += i < 5 ? 25 : -42;
     }
 
@@ -69,6 +68,11 @@ export function run12BarDryRun(maxOrderInr, dailyLossInr) {
     series.push({
       bar: bar.bar,
       time: bar.time,
+      open: bar.open,
+      high: bar.high,
+      low: bar.low,
+      close: bar.close,
+      vpin: bar.vpin,
       protectedEquity,
       unguardedEquity,
       blocked,
@@ -156,7 +160,10 @@ export class FinGateVoiceEngine {
     const startNs = performance.now ? performance.now() : 0;
     const parsed = parseVoiceIntent(rawText, {
       ...options,
-      contextState: { pendingAction: this.pendingAction },
+      contextState: {
+        pendingAction: this.pendingAction,
+        killSwitchActive: this.killSwitchActive,
+      },
     });
 
     // Failure Mode 1: Noise
