@@ -86,7 +86,7 @@ function setWaveLevels(level0to1) {
     const spread = 0.55 + 0.45 * Math.sin(Date.now() * 0.015 + i * 0.9);
     const px = Math.round(5 + Math.min(1, level0to1) * 19 * spread);
     bar.style.blockSize = `${px}px`;
-    bar.style.backgroundColor = level0to1 > 0.12 ? '#38bdf8' : '#334155';
+    bar.style.backgroundColor = level0to1 > 0.12 ? '#2563eb' : '#cbd5e1';
   });
 }
 
@@ -303,7 +303,7 @@ function renderAll(verdict, state) {
     pinInput.type = 'password';
     pinInput.value = '108';
     pinInput.maxLength = 4;
-    pinInput.style.cssText = 'width:82px;padding:7px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.35);background:#090e18;color:#f8fafc;font-family:var(--mono);font-weight:700;';
+    pinInput.style.cssText = 'width:82px;padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-family:var(--mono);font-weight:700;';
 
     const unlockBtn = document.createElement('button');
     unlockBtn.type = 'button';
@@ -401,8 +401,10 @@ function drawChart(dryRun) {
   const xOf = (i) => padL + (i / (series.length - 1)) * plotW;
   const yOf = (val) => padT + ((maxVal - val) / range) * plotH;
 
-  // 1. Dark Institutional Quant Grid
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+  // 1. Clean Light Institutional Quant Grid
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#e2e8f0';
   ctx.fillStyle = '#64748b';
   ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
   ctx.lineWidth = 1;
@@ -419,7 +421,7 @@ function drawChart(dryRun) {
   }
   for (let i = 0; i < series.length; i += 2) {
     const x = Math.round(xOf(i)) + 0.5;
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+    ctx.strokeStyle = '#f1f5f9';
     ctx.beginPath();
     ctx.moveTo(x, padT);
     ctx.lineTo(x, h - padB);
@@ -435,14 +437,14 @@ function drawChart(dryRun) {
     const vpin = s.vpin || 0.2;
     const bh = Math.max(6, vpin * 42);
     ctx.fillStyle = s.trap
-      ? 'rgba(239, 68, 68, 0.45)'
+      ? 'rgba(220, 38, 38, 0.35)'
       : vpin > 0.3
-        ? 'rgba(245, 158, 11, 0.30)'
-        : 'rgba(56, 189, 248, 0.22)';
+        ? 'rgba(217, 119, 6, 0.26)'
+        : 'rgba(37, 99, 235, 0.16)';
     ctx.fillRect(x - barSlot * 0.28, baseBottom - bh, barSlot * 0.56, bh);
   }
 
-  // 3. Large Glowing OHLC Price Candlesticks
+  // 3. Large Crisp OHLC Price Candlesticks
   const candlePrices = series.flatMap((s) => [s.high || 24500, s.low || 23750]);
   const cMin = Math.min(...candlePrices) - 70;
   const cMax = Math.max(...candlePrices) + 70;
@@ -459,9 +461,9 @@ function drawChart(dryRun) {
     const closePx = b.close + jitter;
     const isUp = closePx >= b.open;
 
-    ctx.strokeStyle = isUp ? 'rgba(16, 185, 129, 0.65)' : 'rgba(239, 68, 68, 0.70)';
-    ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.34)' : 'rgba(239, 68, 68, 0.38)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = isUp ? 'rgba(5, 150, 105, 0.55)' : 'rgba(220, 38, 38, 0.55)';
+    ctx.fillStyle = isUp ? 'rgba(5, 150, 105, 0.22)' : 'rgba(220, 38, 38, 0.24)';
+    ctx.lineWidth = 1.5;
 
     ctx.beginPath();
     ctx.moveTo(x, cyOf(b.high));
@@ -476,8 +478,8 @@ function drawChart(dryRun) {
 
   // 4. Shaded Alpha-Preserved Wash Between Protected vs Unguarded Equity
   const grad = ctx.createLinearGradient(0, padT, 0, baseBottom);
-  grad.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
-  grad.addColorStop(1, 'rgba(16, 185, 129, 0.03)');
+  grad.addColorStop(0, 'rgba(5, 150, 105, 0.18)');
+  grad.addColorStop(1, 'rgba(5, 150, 105, 0.03)');
   ctx.fillStyle = grad;
   ctx.beginPath();
   for (let i = 0; i < visibleCount; i++) {
@@ -491,11 +493,8 @@ function drawChart(dryRun) {
   ctx.closePath();
   ctx.fill();
 
-  // 5. Unguarded Trader Waterfall Curve (dashed crimson with soft glow)
-  ctx.save();
-  ctx.shadowColor = 'rgba(239, 68, 68, 0.5)';
-  ctx.shadowBlur = 8;
-  ctx.strokeStyle = '#ef4444';
+  // 5. Unguarded Trader Waterfall Curve (dashed crimson)
+  ctx.strokeStyle = '#dc2626';
   ctx.lineWidth = 2.4;
   ctx.setLineDash([6, 4]);
   ctx.beginPath();
@@ -504,14 +503,10 @@ function drawChart(dryRun) {
     else ctx.lineTo(xOf(i), yOf(series[i].unguardedEquity));
   }
   ctx.stroke();
-  ctx.restore();
   ctx.setLineDash([]);
 
-  // 6. FinGate Protected Curve (bright neon emerald with glow)
-  ctx.save();
-  ctx.shadowColor = 'rgba(16, 185, 129, 0.65)';
-  ctx.shadowBlur = 10;
-  ctx.strokeStyle = '#10b981';
+  // 6. FinGate Protected Curve (solid emerald)
+  ctx.strokeStyle = '#059669';
   ctx.lineWidth = 3;
   ctx.beginPath();
   for (let i = 0; i < visibleCount; i++) {
@@ -519,30 +514,27 @@ function drawChart(dryRun) {
     else ctx.lineTo(xOf(i), yOf(series[i].protectedEquity));
   }
   ctx.stroke();
-  ctx.restore();
 
-  // 7. Animated Expanding Radar Intercepts on Toxic Trap Spikes
-  let trapNum = 0;
+  // 7. Animated Expanding Blue Radar Intercepts on Toxic Trap Spikes
   for (let i = 0; i < visibleCount; i++) {
     const p = series[i];
     if (p.trap && p.blocked) {
-      trapNum += 1;
       const sx = xOf(i);
       const sy = yOf(p.protectedEquity);
       const ringRadius = 7 + 8 * ((pulsePhase * 0.45 + i * 0.3) % 1);
       const alpha = 0.75 * (1 - ((pulsePhase * 0.45 + i * 0.3) % 1));
 
-      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
+      ctx.strokeStyle = `rgba(37, 99, 235, ${alpha.toFixed(2)})`;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(sx, sy, ringRadius, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#2563eb';
       ctx.beginPath();
       ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#070b13';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
@@ -556,35 +548,34 @@ function drawChart(dryRun) {
   const uy = yOf(headPt.unguardedEquity);
 
   const pulseR = 6 + 6 * (0.5 + 0.5 * Math.sin(pulsePhase * 1.3));
-  ctx.fillStyle = engine.killSwitchActive ? 'rgba(239, 68, 68, 0.25)' : 'rgba(16, 185, 129, 0.25)';
+  ctx.fillStyle = engine.killSwitchActive ? 'rgba(220, 38, 38, 0.2)' : 'rgba(5, 150, 105, 0.2)';
   ctx.beginPath();
   ctx.arc(hx, hy, pulseR, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = engine.killSwitchActive ? '#ef4444' : '#10b981';
+  ctx.fillStyle = engine.killSwitchActive ? '#dc2626' : '#059669';
   ctx.beginPath();
   ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Live right-margin badges
   ctx.font = 'bold 10px ui-monospace, SFMono-Regular, monospace';
-  ctx.fillStyle = '#10b981';
+  ctx.fillStyle = '#059669';
   ctx.fillText(`₹${(headPt.protectedEquity / 1000).toFixed(1)}k`, w - padR + 6, hy + 4);
   if (Math.abs(uy - hy) > 16) {
-    ctx.fillStyle = '#ef4444';
+    ctx.fillStyle = '#dc2626';
     ctx.fillText(`₹${(headPt.unguardedEquity / 1000).toFixed(1)}k`, w - padR + 6, uy + 4);
   }
 
   if (visibleCount >= 10) {
     const gapX = xOf(9);
     const gapY = (yOf(series[9].protectedEquity) + yOf(series[9].unguardedEquity)) / 2;
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+    ctx.fillStyle = '#ecfdf5';
+    ctx.strokeStyle = '#6ee7b7';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(gapX - 52, gapY - 12, 108, 22, 6);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = '#059669';
     ctx.fillText(`+${formatINR(dryRun.capitalSaved)}`, gapX - 42, gapY + 3);
   }
 
@@ -630,11 +621,11 @@ function tickLiveMarketStrip() {
   }
   if (els.vpinStatusText) {
     if (engine.killSwitchActive) {
-      els.vpinStatusText.style.color = '#f87171';
+      els.vpinStatusText.style.color = '#dc2626';
       els.vpinStatusText.textContent = 'EXECUTION LOCKED // KILL SWITCH ARMED';
     } else {
       const simVpin = Math.round(20 + 6 * Math.sin(pulsePhase * 0.7));
-      els.vpinStatusText.style.color = simVpin > 24 ? '#fbbf24' : '#34d399';
+      els.vpinStatusText.style.color = simVpin > 24 ? '#d97706' : '#059669';
       els.vpinStatusText.textContent = `VPIN TOXICITY: ${simVpin}% LIVE STREAMING`;
     }
   }
@@ -672,7 +663,7 @@ els.micBtn.addEventListener('click', () => {
   const speechLang = langMode === 'hindi' ? 'hi-IN' : 'en-IN';
   els.micBtn.setAttribute('data-listening', 'true');
   els.waveform.setAttribute('data-active', 'true');
-  els.micStatus.style.color = '#38bdf8';
+  els.micStatus.style.color = '#2563eb';
   els.micStatus.textContent = `Listening (${speechLang}) — or hold your Wispr Flow hotkey & speak!`;
   els.voiceTextInput.focus();
 
@@ -685,7 +676,7 @@ els.micBtn.addEventListener('click', () => {
       }
     },
     onWisprReady: (msg) => {
-      els.micStatus.style.color = '#38bdf8';
+      els.micStatus.style.color = '#2563eb';
       els.micStatus.textContent = msg;
       els.voiceTextInput.focus();
     },
@@ -702,7 +693,7 @@ els.micBtn.addEventListener('click', () => {
       els.micBtn.setAttribute('data-listening', 'false');
       resetWaveBars();
       els.micStatus.textContent = msg;
-      els.micStatus.style.color = '#f87171';
+      els.micStatus.style.color = '#dc2626';
       els.voiceTextInput.focus();
     },
     onEnd: () => {
