@@ -15,12 +15,13 @@
         <div class="brand-mark" aria-hidden="true">FG</div>
         <div>
           <h1 class="brand-title">FinGate Voice</h1>
-          <div class="brand-sub">India Safety Shield · ₹5L Paper</div>
+          <div class="brand-sub">QUANT PRE-TRADE RISK DESK · NSE PAPER ₹5L</div>
         </div>
       </div>
 
-      <span id="statusBadge" class="badge badge--active">● Firewall Active</span>
-      <span id="capPill" class="badge">Cap: Default ₹15k</span>
+      <span id="statusBadge" class="badge badge--active">● FIREWALL ARMED</span>
+      <span id="capPill" class="badge">CAP: DEFAULT ₹15K</span>
+      <span id="clockPill" class="badge">NSE IST --:--:--</span>
 
       <div class="topbar-controls">
         <div class="segmented" role="group" aria-label="Voice response language">
@@ -58,13 +59,24 @@
 
           <div class="transcript-box">
             <div class="transcript-meta">
-              <span>HEARD / TRANSCRIPT</span>
+              <span>WISPR FLOW / VOICE TRANSCRIPT</span>
               <span id="asrMeta">Confidence: 96% · SNR: 36 dB</span>
             </div>
-            <p id="transcriptText" class="transcript-text">"Namaste — tap mic or click a Hinglish scenario below..."</p>
-            <div id="micStatus" class="card-desc" style="margin-top:4px;font-size:12px;">Hinglish, Devanagari Hindi &amp; Indian English supported cleanly with zero keys.</div>
+            <p id="transcriptText" class="transcript-text">"Namaste — tap mic (or use Wispr Flow below)..."</p>
+            <div id="micStatus" class="card-desc" style="margin-top:4px;font-size:11px;">Tap Mic for native voice OR dictate directly into the Wispr Flow box below (auto-runs!).</div>
           </div>
         </div>
+
+        <form id="textForm" class="wispr-box">
+          <div class="wispr-header">
+            <label for="voiceTextInput" class="wispr-label">🎙️ Wispr Flow / Live Voice Dictation Box</label>
+            <button type="button" id="autoRunToggle" class="btn btn--sm" aria-pressed="true" title="Automatically execute as soon as Wispr Flow inserts spoken text">⚡ Auto-Run Dictation: ON</button>
+          </div>
+          <div class="text-fallback">
+            <input id="voiceTextInput" type="text" autofocus placeholder="Click here &amp; hold Wispr Flow key (e.g. 'Mera daily loss 5000 rakho aur 15000 se bada trade roko')...">
+            <button type="submit" class="btn btn--primary">Execute</button>
+          </div>
+        </form>
 
         <div class="voice-clips-title">Core End-to-End Voice Flow (1-Click Spoken Scenarios)</div>
         <div class="clip-grid">
@@ -81,12 +93,6 @@
           <button type="button" class="clip-btn clip-btn--warn" data-clip="ambig">Test Misheard "15k vs 50k" (&lt;70% Conf)</button>
           <button type="button" class="clip-btn" data-clip="hindi">Devanagari Hindi: "मेरा डेली नुकसान 5000 रखो..."</button>
         </div>
-
-        <form id="textForm" class="text-fallback">
-          <label for="voiceTextInput" class="visually-hidden">Type or edit Hinglish, Hindi, or English command</label>
-          <input id="voiceTextInput" type="text" placeholder="Type fallback e.g. 'do lakh banknifty' or 'Resume trading PIN 108'...">
-          <button type="submit" class="btn btn--primary">Send</button>
-        </form>
       </section>
 
       <!-- Active Verdict & Action Feedback Card -->
@@ -138,15 +144,15 @@
         </div>
       </div>
 
-      <section class="card" aria-labelledby="chart-heading">
+      <section class="card chart-card" aria-labelledby="chart-heading">
         <div class="card-header">
           <div>
-            <h2 id="chart-heading" class="card-title">Live NSE Crash Shield</h2>
-            <p id="chartSubtitle" class="card-desc">OHLC Candles · FinGate vs Unguarded</p>
+            <h2 id="chart-heading" class="card-title">Institutional Execution Telemetry &amp; 12-Bar NSE Crash Shield</h2>
+            <p id="chartSubtitle" class="card-desc">Live OHLC Candlesticks · Protected Equity vs Unguarded Cascade · Volume Microstructure</p>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-            <button type="button" id="replayChartBtn" class="btn btn--sm">▶ Replay</button>
-            <span id="chartSavedBadge" class="badge badge--active">+₹12,348</span>
+            <button type="button" id="replayChartBtn" class="btn btn--sm btn--primary">▶ Replay Crash</button>
+            <span id="chartSavedBadge" class="badge badge--active">+₹12,348 ALPHA</span>
           </div>
         </div>
         <div id="tickerStrip" class="ticker-strip" aria-label="Live simulated NSE prices">
@@ -167,7 +173,15 @@
             <div class="ticker-px-row"><span class="ticker-px">₹1,720</span><span class="ticker-chg ticker-chg--up">+0.8%</span></div>
           </div>
         </div>
-        <canvas id="crashChart" class="chart-canvas" width="520" height="220" aria-label="Animated NSE candlestick and 12-bar counterfactual portfolio comparison chart"></canvas>
+        <canvas id="crashChart" class="chart-canvas" width="720" height="320" aria-label="Large animated Citadel-grade NSE candlestick and counterfactual equity chart"></canvas>
+        <div class="chart-legend">
+          <div class="legend-items">
+            <span><span class="legend-dot" style="background:#10b981;"></span>FinGate Protected Equity</span>
+            <span><span class="legend-dot" style="background:#ef4444;"></span>Unguarded Trader Crash</span>
+            <span><span class="legend-dot" style="background:#38bdf8;"></span>Firewall Trap Intercept</span>
+          </div>
+          <span id="vpinStatusText">VPIN TOXICITY: 21% NOMINAL</span>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="audit-heading">
