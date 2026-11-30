@@ -1,0 +1,10 @@
+{
+  "name": "fingate-voice",
+  "version": "1.0.0",
+  "description": "FinGate Voice — Vernacular Voice-First Pre-Trade Safety Shield & Financial Co-Pilot for India",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/run_tests.js"
+  }
+}

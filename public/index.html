@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinGate Voice — Vernacular Pre-Trade Safety Shield for India</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="visually-hidden">Skip to voice safety dashboard</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">FG</div>
+        <div>
+          <h1 class="brand-title">FinGate Voice</h1>
+          <div class="brand-sub">India Safety Shield · ₹5L Paper</div>
+        </div>
+      </div>
+
+      <span id="statusBadge" class="badge badge--active">● Firewall Active</span>
+      <span id="capPill" class="badge">Cap: Default ₹15k</span>
+
+      <div class="topbar-controls">
+        <div class="segmented" role="group" aria-label="Voice response language">
+          <button type="button" data-lang="hinglish" aria-pressed="true">Hinglish</button>
+          <button type="button" data-lang="hindi" aria-pressed="false">हिन्दी</button>
+          <button type="button" data-lang="english" aria-pressed="false">English</button>
+        </div>
+        <button type="button" id="ttsToggleBtn" class="btn btn--sm" aria-pressed="true">🔊 Audio On</button>
+        <button type="button" id="noiseModeBtn" class="btn btn--sm" aria-pressed="false">Noise: Calm</button>
+        <button type="button" id="resetBtn" class="btn btn--sm">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="layout" tabindex="-1">
+    <!-- Primary Voice-First Column -->
+    <div class="stack">
+      <section class="card voice-stage" aria-labelledby="voice-heading">
+        <h2 id="voice-heading" class="card-title">Boliye (Speak in Hinglish, Hindi, or English)</h2>
+        <p class="card-desc">Set rupee risk caps, screen viral stock tips before buying, or stop all trades by voice.</p>
+
+        <div class="mic-hero-row">
+          <div class="mic-wrap">
+            <button type="button" id="micBtn" class="mic-btn" data-listening="false" aria-label="Tap to speak your safety or trading instruction">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+            </button>
+            <div id="waveform" class="waveform" data-active="false" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="transcript-box">
+            <div class="transcript-meta">
+              <span>HEARD / TRANSCRIPT</span>
+              <span id="asrMeta">Confidence: 96% · SNR: 36 dB</span>
+            </div>
+            <p id="transcriptText" class="transcript-text">"Namaste — tap mic or click a Hinglish scenario below..."</p>
+            <div id="micStatus" class="card-desc" style="margin-top:4px;font-size:12px;">Hinglish, Devanagari Hindi &amp; Indian English supported cleanly with zero keys.</div>
+          </div>
+        </div>
+
+        <div class="voice-clips-title">Core End-to-End Voice Flow (1-Click Spoken Scenarios)</div>
+        <div class="clip-grid">
+          <button type="button" class="clip-btn" data-clip="rule">1. "Mera daily loss ₹5,000 rakho aur ₹15,000 se bada trade roko"</button>
+          <button type="button" class="clip-btn" data-clip="confirm">"Haan, save karo"</button>
+          <button type="button" class="clip-btn clip-btn--danger" data-clip="unsafe">2. "Kya abhi ₹50,000 ka Nifty call lena safe hai?"</button>
+          <button type="button" class="clip-btn" data-clip="safe">3. "₹10,000 ka Nifty ETF kharido"</button>
+          <button type="button" class="clip-btn clip-btn--danger" data-clip="halt">4. "Abhi sab trading band karo"</button>
+        </div>
+
+        <div class="voice-clips-title">Real-World Indian Failure Modes (Noise, Accents &amp; Misheard Numbers)</div>
+        <div class="clip-grid">
+          <button type="button" class="clip-btn clip-btn--warn" data-clip="noise">Test Loud Shop/Train Noise (78 dB)</button>
+          <button type="button" class="clip-btn clip-btn--warn" data-clip="ambig">Test Misheard "15k vs 50k" (&lt;70% Conf)</button>
+          <button type="button" class="clip-btn" data-clip="hindi">Devanagari Hindi: "मेरा डेली नुकसान 5000 रखो..."</button>
+        </div>
+
+        <form id="textForm" class="text-fallback">
+          <label for="voiceTextInput" class="visually-hidden">Type or edit Hinglish, Hindi, or English command</label>
+          <input id="voiceTextInput" type="text" placeholder="Type fallback e.g. 'do lakh banknifty' or 'Resume trading PIN 108'...">
+          <button type="submit" class="btn btn--primary">Send</button>
+        </form>
+      </section>
+
+      <!-- Active Verdict & Action Feedback Card -->
+      <section id="verdictCard" class="card verdict-card" data-tone="neutral" aria-live="polite">
+        <div class="card-header">
+          <span id="verdictBadge" class="badge badge--blue">READY</span>
+          <span id="latencyBadge" class="badge">Firewall: 12 µs</span>
+        </div>
+        <h2 id="verdictHeadline" class="verdict-headline">Boliye — aapka voice safety shield taiyaar hai</h2>
+        <p id="verdictSubline" class="verdict-subline">Speak your daily loss limit or screen an NSE trade in Hinglish, Hindi, or English.</p>
+
+        <div class="spoken-bubble">
+          <div>
+            <strong>Voice Response:</strong>
+            <span id="spokenPreview">Namaste! FinGate Voice taiyaar hai. Aap apni risk limit bolkar set kar sakte hain.</span>
+          </div>
+          <button type="button" id="replayVoiceBtn" class="btn btn--sm">🔊 Listen</button>
+        </div>
+
+        <div id="verdictExtra"></div>
+        <div id="verdictActions" class="action-row"></div>
+      </section>
+    </div>
+
+    <!-- Telemetry, Chart & Ledger Column -->
+    <aside class="stack" aria-label="Safety telemetry and virtual ledger">
+      <div class="steps-strip">
+        <div id="step1Pill" class="step-pill" data-done="false">○ 1. Spoken Rule</div>
+        <div id="step2Pill" class="step-pill" data-done="false">○ 2. Trade Shield</div>
+        <div id="step3Pill" class="step-pill" data-done="false">○ 3. Voice Halt</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile">
+          <div class="kpi-label">Protected Portfolio</div>
+          <div id="kpiEquity" class="kpi-value">₹5,00,000</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">Unsafe Capital Saved</div>
+          <div id="kpiSaved" class="kpi-value kpi-value--emerald">₹0</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">Available Paper Cash</div>
+          <div id="kpiCash" class="kpi-value">₹5,00,000</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">Statutory Fees Paid</div>
+          <div id="kpiFees" class="kpi-value">₹0</div>
+        </div>
+      </div>
+
+      <section class="card" aria-labelledby="chart-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="chart-heading" class="card-title">12-Bar NSE Expiry Crash Dry-Run</h2>
+            <p id="chartSubtitle" class="card-desc">Protected Curve (Green) vs Unguarded Trader (Red Dashed)</p>
+          </div>
+          <span id="chartSavedBadge" class="badge badge--active">+₹12,348 Preserved</span>
+        </div>
+        <canvas id="crashChart" class="chart-canvas" width="520" height="220" aria-label="12-bar NSE counterfactual portfolio comparison chart"></canvas>
+      </section>
+
+      <section class="card" aria-labelledby="audit-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="audit-heading" class="card-title">Spoken Decision Audit &amp; Paper Holdings</h2>
+            <p id="holdingsSummary" class="card-desc">No open paper holdings yet</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Recent voice screening &amp; risk verdicts</caption>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Spoken Input</th>
+                <th scope="col">Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="auditBody">
+              <tr>
+                <td colspan="3">Speak or run Scenario 1 to see real-time voice firewall logs.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    FinGate Voice · Livelihoods &amp; Small Business · Zero-Key Client-Side &amp; Node Prototype · Paper Trading Simulation Only (₹5,00,000 Virtual Capital)
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
