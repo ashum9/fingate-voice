@@ -120,6 +120,12 @@ function triggerCrashAnimation() {
 }
 
 function handleCommand(text, opts = {}) {
+  if (voiceIO.isListening) {
+    voiceIO.stopListening();
+  }
+  els.micBtn.setAttribute('data-listening', 'false');
+  resetWaveBars();
+
   const confidence = typeof opts.conf === 'number' ? opts.conf : 0.95;
   const noiseDb = simulateNoiseMode ? 78 : (opts.noiseDb || 36);
   const forceNoise = Boolean(simulateNoiseMode || opts.forceNoise);
@@ -547,20 +553,29 @@ els.micBtn.addEventListener('click', () => {
 
   voiceIO.startListening({
     lang: speechLang,
+    langMode,
     onVolume: (lvl, db) => {
       setWaveLevels(lvl);
       if (!simulateNoiseMode) {
         els.asrMeta.textContent = `Mic Live (${speechLang}) · Ambient: ${db} dB`;
       }
     },
+    onStatus: (statusText) => {
+      els.micStatus.style.color = '#2563eb';
+      els.micStatus.textContent = statusText;
+    },
     onInterim: (txt) => {
       els.transcriptText.textContent = `"${txt}..."`;
     },
     onResult: (finalTxt, conf) => {
+      els.micBtn.setAttribute('data-listening', 'false');
+      resetWaveBars();
       handleCommand(finalTxt, { conf, noiseDb: simulateNoiseMode ? 78 : 38 });
     },
     onError: (msg) => {
       hadMicError = true;
+      els.micBtn.setAttribute('data-listening', 'false');
+      resetWaveBars();
       els.micStatus.textContent = msg;
       els.micStatus.style.color = '#dc2626';
       els.voiceTextInput.focus();
@@ -639,4 +654,5 @@ window.addEventListener('resize', () => drawChart(engine.dryRun));
 // Initial render + kick off smooth live stock animation & crash curve reveal
 renderAll(engine.lastVerdict, engine.getSnapshot());
 triggerCrashAnimation();
+voiceIO.prewarmWhisper();
 setInterval(tickLiveMarketStrip, 850);

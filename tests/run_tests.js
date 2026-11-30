@@ -142,6 +142,14 @@ test('12. Fine-tuned ASR parser handles compound lakhs, phonetic ETF variants, a
   const barePin = engine.processVoice('108');
   assert.equal(barePin.verdict.cardType, 'RESUMED');
   assert.equal(barePin.state.killSwitchActive, false);
+
+  const whisperNum = parseVoiceIntent('50 000 nifty coal buy karo');
+  assert.equal(whisperNum.intent, 'SCREEN_TRADE');
+  assert.equal(whisperNum.entities.amountInr, 50000);
+  assert.equal(whisperNum.entities.symbol, 'NIFTY50');
+
+  const whisperBan = parseVoiceIntent('ban karo trading');
+  assert.equal(whisperBan.intent, 'EMERGENCY_HALT');
 });
 
 console.log(`\nAll ${passed}/12 FinGate Voice tests passed.\n`);

@@ -43,21 +43,23 @@ const PHONETIC_AND_SCRIPT_MAP = [
   [/दो/g, 'do'],
   [/रुपये|रुपए|रुपया/g, 'rupees'],
 
-  // Real-world Chrome Web Speech English/Hinglish phonetic variants
-  [/\bnif[\s-]?t[ey]+\b|\bnifty\s*50\b/gi, 'nifty'],
-  [/\bbeng\s*nifty\b|\bbank\s+nifty\b/gi, 'banknifty'],
-  [/\bnifty\s*(?:bees|beas|beast|bee|etf)\b/gi, 'niftybees'],
+  // Real-world Chrome Web Speech & Whisper-tiny phonetic variants
+  [/\bnif[\s-]?t[ey]+\b|\bniffty\b|\bnifty\s*50\b/gi, 'nifty'],
+  [/\bnifty\s*(?:coal|cool|col)\b/gi, 'nifty call'],
+  [/\bbeng\s*nifty\b|\bbank\s+nifty\b|\bbank\s+niffty\b/gi, 'banknifty'],
+  [/\bnifty\s*(?:bees|beas|beast|bee|piece|etf)\b|\betv\b|\beat\s*f\b/gi, 'niftybees'],
   [/\bhdfc(?:\s+bank)?\b/gi, 'hdfcbank'],
   [/\blac(s)?\b|\blakhs?\b|\blacks?\b/gi, 'lakh'],
   [/\bhazar\b|\bthousand\b|\bthousands\b/gi, 'hazaar'],
   [/\bcr(?:ores?)?\b/gi, 'crore'],
   [/\bnuksan\b|\blosses\b|\blost\b/gi, 'loss'],
   [/\brocko\b|\brock\s*o\b|\brok\s*do\b|\broko\b|\bblock\b|\bstop\b/gi, 'roko'],
-  [/\brakhna\b|\brakh\s*do\b|\braku\b|\brack\s*ho\b|\bset\b|\bkeep\b/gi, 'rakho'],
-  [/\bbund\s*karo\b|\bban\s*karo\b|\bbandh\s*karo\b|\bband\s*kar\s*do\b|\bstop\s*(?:all\s*)?trading\b|\bhalt\s*(?:all|everything|trading)?\b|\bfreeze\b/gi, 'band karo'],
+  [/\brakhna\b|\brakh\s*do\b|\brako\b|\bracco\b|\braku\b|\brack\s*ho\b|\bset\b|\bkeep\b/gi, 'rakho'],
+  [/\b(?:bund|ban|van|burn|bandh)\s*(?:karo|caro)\b|\bband\s*(?:kar\s*do|caro)\b|\bstop\s*(?:all\s*)?(?:trading|trades)\b|\bhalt\s*(?:all|everything|trading)?\b|\bfreeze\b/gi, 'band karo'],
   [/\bkhareedo\b|\bkharidna\b|\blay\s*low\b|\blelo\b|\ble\s*lo\b/gi, 'kharido'],
   [/\bbech\s*do\b|\bbechna\b/gi, 'becho'],
   [/\bsay\s*hi\b|\bsafe\s*hey\b|\bshould\s+i\s+buy\b|\bcan\s+i\s+buy\b|\bcheck\b/gi, 'safe hai'],
+  [/\bon\s+save\b/gi, 'haan save'],
   [/\bhan\s*ji\b|\bhaan\s*ji\b|\bhaanji\b|\byeah\b|\byep\b|\bokay\b/gi, 'haan'],
   [/\bnahin\b|\bnope\b|\bmat\s*karo\b|\brehne\s*do\b|\babort\b/gi, 'nahi'],
   [/\brs\.?\b|\binr\b|\brupees?\b|\brupay\b/gi, 'rs'],
@@ -150,8 +152,10 @@ export function extractAmounts(normalizedText) {
     return String(base + extra);
   });
 
-  // Also merge spoken "one lakh fifty hazaar" ("100000 50000") cleanly into 150000
-  working = working.replace(/\b(\d+00000)\s+(\d{1,5})\b/g, (_, big, small) => String(Number(big) + Number(small)));
+  // Also merge spoken "one lakh fifty hazaar" ("100000 50000") & space-grouped thousands ("50 000") cleanly
+  working = working
+    .replace(/\b(\d{1,3})\s+(000)\b/g, '$1$2')
+    .replace(/\b(\d+00000)\s+(\d{1,5})\b/g, (_, big, small) => String(Number(big) + Number(small)));
 
   const numRegex = /(\d[\d,]*(?:\.\d+)?)\s*(k|lakh|l|hazaar|crore)\b|(\d[\d,]*(?:\.\d+)?)/gi;
   let m;
